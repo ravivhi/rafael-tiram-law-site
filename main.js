@@ -25,7 +25,7 @@ document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
 // contact form, sent by email through Web3Forms (https://web3forms.com)
 // Paste the access key you got from Web3Forms between the quotes:
-const WEB3FORMS_KEY = '';
+const WEB3FORMS_KEY = '06e3d854-861d-4c8f-8d50-f79ee604da7f';
 
 const form = document.getElementById('contact-form');
 const statusEl = form.querySelector('.form-status');
@@ -48,19 +48,16 @@ form.addEventListener('submit', async e => {
   statusEl.className = 'form-status';
   statusEl.textContent = '';
   try {
-    const res = await fetch('https://api.web3forms.com/submit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({
-        access_key: WEB3FORMS_KEY,
-        subject,
-        from_name: 'אתר עו"ד רפאל תמיר תירם',
-        name: form.name.value,
-        phone: form.phone.value,
-        email: form.email.value,
-        message: form.message.value,
-      }),
-    });
+    // sent as plain form data (not JSON) so the browser doesn't need a CORS preflight
+    const fd = new FormData();
+    fd.append('access_key', WEB3FORMS_KEY);
+    fd.append('subject', subject);
+    fd.append('from_name', 'אתר עו"ד רפאל תמיר תירם');
+    fd.append('name', form.name.value);
+    fd.append('phone', form.phone.value);
+    fd.append('email', form.email.value);
+    fd.append('message', form.message.value);
+    const res = await fetch('https://api.web3forms.com/submit', { method: 'POST', body: fd });
     const data = await res.json();
     if (!data.success) throw new Error(data.message);
     form.reset();
