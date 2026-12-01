@@ -23,11 +23,54 @@ const io = new IntersectionObserver(entries => entries.forEach(e => {
 }), { threshold: 0.15 });
 document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
-// contact form: no server here, so open the visitor's email app with the details filled in
-document.getElementById('contact-form').addEventListener('submit', e => {
+// contact form, sent by email through Web3Forms (https://web3forms.com)
+// Paste the access key you got from Web3Forms between the quotes:
+const WEB3FORMS_KEY = '';
+
+const form = document.getElementById('contact-form');
+const statusEl = form.querySelector('.form-status');
+const sendBtn = form.querySelector('button[type=submit]');
+
+form.addEventListener('submit', async e => {
   e.preventDefault();
-  const f = e.target;
-  const body = `שם: ${f.name.value}\nטלפון: ${f.phone.value}\nאימייל: ${f.email.value}\n\n${f.message.value}`;
-  location.href = 'mailto:lawoffice@tiram.co.il?subject=' + encodeURIComponent('פנייה מהאתר – ' + f.name.value) +
-    '&body=' + encodeURIComponent(body);
+  if (form.botcheck.checked) return; // spam bot filled the hidden field
+  const subject = 'פנייה מהאתר – ' + form.name.value;
+
+  // no key yet: fall back to opening the visitor's email app
+  if (!WEB3FORMS_KEY) {
+    const body = `שם: ${form.name.value}\nטלפון: ${form.phone.value}\nאימייל: ${form.email.value}\n\n${form.message.value}`;
+    location.href = 'mailto:lawoffice@tiram.co.il?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+    return;
+  }
+
+  sendBtn.disabled = true;
+  sendBtn.textContent = 'שולח...';
+  statusEl.className = 'form-status';
+  statusEl.textContent = '';
+  try {
+    const res = await fetch('https://api.web3forms.com/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        access_key: WEB3FORMS_KEY,
+        subject,
+        from_name: 'אתר עו"ד רפאל תמיר תירם',
+        name: form.name.value,
+        phone: form.phone.value,
+        email: form.email.value,
+        message: form.message.value,
+      }),
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    form.reset();
+    statusEl.classList.add('ok');
+    statusEl.textContent = 'ההודעה נשלחה בהצלחה! נחזור אליך בהקדם.';
+  } catch {
+    statusEl.classList.add('err');
+    statusEl.textContent = 'אירעה שגיאה בשליחה. אפשר להתקשר אלינו: 0532287330';
+  } finally {
+    sendBtn.disabled = false;
+    sendBtn.textContent = 'שליחה';
+  }
 });

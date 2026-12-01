@@ -156,3 +156,9 @@ nav a:hover::after,nav a.active::after{opacity:1}
  .contact-info h2::before{display:none}
  .contact-form{max-width:none;margin:0}
 }
+/* contact form extras */
+.contact-form .hp{display:none}
+.contact-form .btn:disabled{opacity:.7;cursor:wait}
+.form-status{margin-top:12px;min-height:1.5em;font-weight:600}
+.form-status.ok{color:#9fe0a8}
+.form-status.err{color:#ffb4a8}
